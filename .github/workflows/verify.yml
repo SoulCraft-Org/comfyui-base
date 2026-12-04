@@ -32,7 +32,7 @@ jobs:
       # clone has no venv, so without uv on PATH the suite reports "no pytest and no uv" and exits 1.
       # every action is pinned to its release's full commit SHA (the version is the comment); Dependabot
       # (.github/dependabot.yml) opens a PR whenever a newer release exists, so it never stays behind
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           enable-cache: true
 
