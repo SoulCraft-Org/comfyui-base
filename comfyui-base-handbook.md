@@ -1,6 +1,6 @@
 # ComfyUI Base — Handbook
 
-**Version 3.30.7.** The shared toolchain every workflow package on a machine sources, on **any host with an NVIDIA
+**Version 3.30.8.** The shared toolchain every workflow package on a machine sources, on **any host with an NVIDIA
 GPU** (RunPod, Verda, Crusoe, an owned box) and on any image or OS that gives it a driver and Python 3. One command,
 run once per machine as **step one**; then each workflow package is **step two**, still one command. From a Mac,
 `podctl` reaches the machine and hands its boot to the base (§1); after that every boot is the base's.
@@ -964,6 +964,16 @@ for any invocation that somehow arrives without the environment. The suite asser
 
 ## 10. Record
 
+- 3.30.8: the snapshot tools answer the frontend's Sentry themselves, and a console error names its URL (2026-12-06,
+  issue #95, found by an image package's CI). Frontend 1.61.14 reached the testbed through reqlift on 2026-12-05, and an
+  image package's console tier failed on "Failed to load resource: the server responded with a status of 429 ()". The
+  line named nothing: Chromium puts a failed resource in the console message's location, which `snapshot.py` dropped. A
+  diagnostic run that kept it named the frontend's own Sentry ingest (`*.ingest.us.sentry.io/.../envelope/`), which
+  answered 429, Sentry's rate limit for that project. The frontend reports to Sentry in 1.59 and 1.61 alike and no
+  setting turns it off. `route_settings` (shared by `snapshot.py`, `panels.py` and `probe.py`) now answers any
+  `https://*.sentry.io/` request with an empty 200, so no telemetry leaves a CI runner and no test depends on a third
+  party's quota. `console_line` appends the message's URL to every `[error]` line; the KNOWN patterns match as before.
+  A unit test holds the route, the empty 200 and the URL. Exercised on the CI runner only.
 - 3.30.7: triton beside the testbed's CPU torch on Linux (2026-10-17, found by an image package's CI; first written
   as 3.22.1 on its own branch and carried onto 3.30.6 on 2026-11-23). The CPU torch
   that 3.18.2 gave the testbed has no triton, which a pod's CUDA torch carries (`lib/30-venv.sh` keeps it in the torch

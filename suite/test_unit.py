@@ -3512,6 +3512,29 @@ def test_unit_snapshot_console_errors_are_classified_not_counted(tmp_path):
     assert "other/x.js" in m.console_summary(lines)["unexplained"][1]     # the same TypeError from anywhere else stays unexplained
 
 
+def test_unit_snapshot_answers_the_frontends_sentry_and_names_a_failed_url(tmp_path):
+    """3.30.8 (issue #95): frontend 1.61.14's Sentry envelope came back 429 from Sentry's own rate limit, and an image
+    package's console tier failed on "Failed to load resource: ... 429 ()" with no URL to say whose. The page answers
+    Sentry's ingest itself, and a console error carries its URL."""
+    _repo_only("_build/canvas/snapshot.py")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("snapshot", BASE / "_build" / "canvas" / "snapshot.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    routes = []
+    class Page:
+        def route(self, pattern, handler): routes.append((pattern, handler))
+    m.route_settings(Page())
+    ingest = "https://o4507954455314432.ingest.us.sentry.io/api/4508621568475136/envelope/?sentry_version=7"
+    sentry = [h for pat, h in routes if hasattr(pat, "search") and pat.search(ingest)]
+    assert len(sentry) == 1 and not any(hasattr(pat, "search") and pat.search("http://127.0.0.1:8199/api/settings") for pat, _h in routes)
+    got = {}
+    class Route:
+        def fulfill(self, **kw): got.update(kw)
+    sentry[0](Route())
+    assert got["status"] == 200
+    line = m.console_line("error", "Failed to load resource: the server responded with a status of 429 ()", ingest)
+    assert line.endswith(" " + ingest) and m.classify_console([line])[1] == [line]     # named, and still unexplained
+    assert m.console_line("log", "fine", "http://x/a.js") == "[log] fine" and m.console_line("error", "at http://x/a.js", "http://x/a.js") == "[error] at http://x/a.js"
+
 def test_unit_foreign_source_is_parsed_with_its_syntax_warnings_accounted_for(tmp_path):
     """A package suite parses the packs' own .py files (ast) and Python's SyntaxWarning for THEIR invalid escapes surfaced
     as OUR suite's "12 warnings". parse_foreign_source keeps the tree, records (file, warning) — nothing escapes, and

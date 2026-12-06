@@ -227,7 +227,21 @@ def coach_tour(page, wait_ms=1500):
     return {"shown": shown, "dismissed": not page.evaluate(JS_COACH_SHOWN, list(COACH_IDS))}
 
 
+# 3.30.8 (issue #95): the frontend reports its own errors to Sentry (initSentry in its main.ts; on in 1.59 and 1.61 alike,
+# no setting turns it off). Sentry's rate limit for that project answered 429 and failed an image package's console tier
+# on a line no pattern could explain. The page answers Sentry's ingest itself: no telemetry leaves a CI runner, and no
+# test depends on a third party's quota.
+SENTRY_INGEST = re.compile(r"^https://[^/]+\.sentry\.io/")
+
+
+def console_line(kind, text, url=None):
+    """One console message as console.log keeps it. 3.30.8: an error names its URL (Chromium puts a failed resource in the
+    message's location, not its text), so "Failed to load resource ... 429 ()" says which resource it was."""
+    return f"[{kind}] {text}" + (f" {url}" if kind == "error" and url and url not in text else "")
+
+
 def route_settings(page):
+    page.route(SENTRY_INGEST, lambda route: route.fulfill(status=200, content_type="application/json", body="{}"))
     def handler(route):
         req = route.request
         if req.method == "GET":
@@ -277,7 +291,7 @@ def main():
         for (W, H, dpr) in viewports:
             ctx = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=dpr, color_scheme="dark")
             page = ctx.new_page()
-            page.on("console", lambda m: console.append(f"[{m.type}] {m.text}"))
+            page.on("console", lambda m: console.append(console_line(m.type, m.text, (m.location or {}).get("url"))))
             page.on("pageerror", lambda e: errors.append(str(e)))
             route_settings(page)
             page.goto(f"http://{a.server}/", wait_until="load")
