@@ -175,3 +175,16 @@ def test_unit_the_testbed_installs_comfyuis_requirements_from_wheels_first_and_s
     assert "--no-build" in rows[0] and "--no-build" not in rows[1], "wheels first, the plain install second"
     assert '-r "$COMFY/requirements.txt" pytest >/dev/null 2>&1' not in src, "ComfyUI's install never hides uv's error"
     assert '_uv_shown "torch" uv pip install' in src, "the torch install shows uv's error too"
+
+
+def test_unit_the_testbeds_lifted_pack_by_pack_install_tries_wheels_first():
+    """3.30.9 (issue #97): the lifted per-file install had no --no-build, so on CPython 3.15 ComfyUI's lifted file built
+    kornia-rs from source. Blacksmith's image has cmake and the HF runner's does not, so the frontend lifted to the newest
+    on one runner and stayed at ComfyUI's pin on the other, and a video package's snapshot sizes passed or failed by
+    routing. Wheels first, the build only as the fallback, on every runner alike."""
+    tb = BASE / "testbed.sh"
+    if not tb.exists():
+        pytest.skip("no testbed.sh (not a repo checkout)")
+    rows = [l for l in tb.read_text().splitlines() if '-r "$derived.one"' in l and "uv pip install" in l]
+    assert len(rows) == 2, rows
+    assert "--no-build" in rows[0] and "--no-build" not in rows[1], "wheels first, the build second"

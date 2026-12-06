@@ -401,8 +401,15 @@ provision_server() {
       local f
       for f in "${files[@]}"; do
         uv run --no-project --quiet --with packaging python "$REQLIFT" --out "$derived.one" --map /dev/null "$f" >/dev/null 2>&1 || continue
-        uv pip install -q --upgrade --python "$VENV/bin/python" --index-strategy unsafe-best-match -r "$derived.one" >/dev/null 2>&1 \
-          && ok "reqs: ${f%%=*}" || warn "reqs: ${f%%=*}: some deps do not resolve on this host (expected for CUDA-only packs)"
+        # 3.30.9 (issue #97): wheels first here too. Without it, ComfyUI's lifted file on CPython 3.15 built kornia-rs from
+        # source: Blacksmith's image has cmake and lifted the frontend to the newest, the HF runner's has none and kept
+        # ComfyUI's pin, so a package's snapshot sizes passed or failed by which runner took the job.
+        if uv pip install -q --upgrade --no-build --python "$VENV/bin/python" --index-strategy unsafe-best-match -r "$derived.one" >/dev/null 2>&1 \
+          || uv pip install -q --upgrade --python "$VENV/bin/python" --index-strategy unsafe-best-match -r "$derived.one" >/dev/null 2>&1; then
+          ok "reqs: ${f%%=*}"
+        else
+          warn "reqs: ${f%%=*}: some deps do not resolve on this host (expected for CUDA-only packs)"
+        fi
       done
       rm -f "$derived.one"
     fi

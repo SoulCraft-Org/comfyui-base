@@ -1,6 +1,6 @@
 # ComfyUI Base — Handbook
 
-**Version 3.30.8.** The shared toolchain every workflow package on a machine sources, on **any host with an NVIDIA
+**Version 3.30.9.** The shared toolchain every workflow package on a machine sources, on **any host with an NVIDIA
 GPU** (RunPod, Verda, Crusoe, an owned box) and on any image or OS that gives it a driver and Python 3. One command,
 run once per machine as **step one**; then each workflow package is **step two**, still one command. From a Mac,
 `podctl` reaches the machine and hands its boot to the base (§1); after that every boot is the base's.
@@ -964,6 +964,14 @@ for any invocation that somehow arrives without the environment. The suite asser
 
 ## 10. Record
 
+- 3.30.9: the testbed's lifted pack-by-pack install takes wheels first, so every runner lifts the frontend alike
+  (2026-12-06, issue #97, found by a video package's CI). On CPython 3.15 ComfyUI's lifted requirements need kornia-rs,
+  which has no cp315 wheel. Its source build needs cmake. Blacksmith's ARM image has it and built kornia-rs in 3.5
+  minutes, so the frontend lifted to 1.61.14. The HF runner's image has none, the lifted file failed, and the frontend
+  stayed at ComfyUI's `==1.59.15` pin from 3.30.4's wheels-only install. A video package photographed its sizes on the HF
+  runner, so it passed there and failed on Blacksmith on four nodes. The per-file loop now tries `--no-build` first
+  (kornia 0.7.1, the frontend at its newest) and builds only when that cannot resolve, as 3.30.4 does for ComfyUI's own
+  file. The suite asserts the order.
 - 3.30.8: the snapshot tools answer the frontend's Sentry themselves, and a console error names its URL (2026-12-06,
   issue #95, found by an image package's CI). Frontend 1.61.14 reached the testbed through reqlift on 2026-12-05, and an
   image package's console tier failed on "Failed to load resource: the server responded with a status of 429 ()". The
