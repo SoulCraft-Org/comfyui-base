@@ -196,6 +196,19 @@ def test_unit_app_proxy_says_comfyui_is_starting_while_it_does_not_answer(tmp_pa
     assert r.startswith(b"HTTP/1.1 503") and b"ComfyUI is starting" in r and b"http-equiv=refresh" in r, r
 
 
+def test_unit_app_proxy_sigterm_exits_zero():
+    """SIGTERM closes the servers serve() returned and exits 0; main() must keep that list."""
+    up = Upstream(); port = _free_port()
+    proc = _start_proxy(port, up.port)
+    try:
+        proc.terminate(); out = proc.communicate(timeout=10)[0]
+    finally:
+        if proc.poll() is None:
+            proc.kill(); proc.communicate(timeout=10)
+        up.close()
+    assert proc.returncode == 0 and "NameError" not in out, out
+
+
 # ---------------------------------------------------------------- the machine: boot_apps and the install's rows
 
 def _boot_home(tmp_path):

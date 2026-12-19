@@ -554,8 +554,8 @@ def main(argv=None):
     upstream = (h or "127.0.0.1", int(p))
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-    loop.run_until_complete(serve(rows, a.listen, upstream, say=lambda s: print(s, flush=True), secret=secret,
-                                  front=front, front_listen=a.front_listen, form=form))
+    servers = loop.run_until_complete(serve(rows, a.listen, upstream, say=lambda s: print(s, flush=True), secret=secret,
+                                            front=front, front_listen=a.front_listen, form=form))
     for sig in (signal.SIGTERM, signal.SIGINT):
         try:
             loop.add_signal_handler(sig, loop.stop)
